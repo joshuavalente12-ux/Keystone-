@@ -13,7 +13,7 @@ if (ALLOWED.includes(location.origin)) {
   const listeners = new Set();
   ipcRenderer.on("launcher-state", (_e, s) => listeners.forEach((cb) => cb(s)));
   contextBridge.exposeInMainWorld("keystoneLauncher", {
-    version: "1.0.0",
+    version: "1.1.0",
     platform: process.platform,
     /** { installed, upToDate, running, bytes } */
     status: (id, fileUrl) => ipcRenderer.invoke("kl:status", id, fileUrl),

@@ -17,6 +17,30 @@ const SITE_ORIGINS = new Set([
 ]);
 
 if (!app.requestSingleInstanceLock()) app.quit();
+// Website "Install" buttons open keystone://play/<game id> (like steam:// links).
+if (process.defaultApp && process.argv[1]) app.setAsDefaultProtocolClient("keystone", process.execPath, [path.resolve(process.argv[1])]);
+else app.setAsDefaultProtocolClient("keystone");
+
+/**
+ * The game a launch asks for: keystone://play/83 (from the website) or --game=83 (from the
+ * installer that was downloaded from that game's page).
+ */
+function requestedGame(argv) {
+  for (const a of argv) {
+    const m = /^keystone:\/\/(?:play|install|game)\/(\d+)/i.exec(a) || /^--game=(\d+)$/.exec(a);
+    if (m) return Number(m[1]);
+  }
+  return null;
+}
+
+/** Opens the game's page in the launcher and has it install (if needed) and start the game. */
+function openGame(id) {
+  if (!mainWin || !Number.isInteger(id)) return;
+  if (mainWin.isMinimized()) mainWin.restore();
+  mainWin.show();
+  mainWin.focus();
+  mainWin.loadURL(new URL(`games/${id}?autoplay=1`, SITE).href);
+}
 
 let mainWin = null;
 let library = null;
@@ -68,7 +92,8 @@ function createMain() {
       nodeIntegration: false,
     },
   });
-  mainWin.loadURL(SITE);
+  const first = requestedGame(process.argv);
+  mainWin.loadURL(first ? new URL(`games/${first}?autoplay=1`, SITE).href : SITE);
   // Links to other sites open in the normal browser; Keystone Arcade (and its sign-in and
   // payment pages, which it navigates to itself) stay in the launcher.
   mainWin.webContents.setWindowOpenHandler(({ url }) => {
@@ -198,10 +223,17 @@ app.whenReady().then(() => {
   createMain();
 });
 
-app.on("second-instance", () => {
+app.on("second-instance", (_e, argv) => {
+  const id = requestedGame(argv);
+  if (id) return openGame(id);
   if (mainWin) {
     if (mainWin.isMinimized()) mainWin.restore();
     mainWin.focus();
   }
+});
+app.on("open-url", (e, url) => {
+  e.preventDefault();
+  const id = requestedGame([url]);
+  if (id) app.isReady() ? openGame(id) : process.argv.push(url);
 });
 app.on("window-all-closed", () => app.quit());
