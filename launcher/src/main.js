@@ -90,6 +90,8 @@ function createMain() {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+      // Like a console: the start-up intro plays its sound without a click first.
+      autoplayPolicy: "no-user-gesture-required",
     },
   });
   const first = requestedGame(process.argv);
