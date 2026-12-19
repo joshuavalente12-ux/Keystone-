@@ -80,7 +80,9 @@ function createMain() {
     height: 860,
     minWidth: 900,
     minHeight: 600,
-    backgroundColor: "#0b0d1a",
+    backgroundColor: "#02030a",
+    // Hidden until the site's start-up intro is on screen, so the app opens straight into it.
+    show: false,
     title: "Keystone Launcher",
     icon: path.join(__dirname, "icon.png"),
     autoHideMenuBar: true,
@@ -95,7 +97,11 @@ function createMain() {
     },
   });
   const first = requestedGame(process.argv);
-  mainWin.loadURL(first ? new URL(`games/${first}?autoplay=1`, SITE).href : SITE);
+  mainWin.loadURL(first ? new URL(`games/${first}?autoplay=1`, SITE).href : new URL("?launch=app", SITE).href);
+  // Shown when the page says its first screen is up (see kl:ready), or after a few seconds anyway.
+  const reveal = () => mainWin && !mainWin.isDestroyed() && !mainWin.isVisible() && mainWin.show();
+  mainWin.webContents.once("did-finish-load", () => setTimeout(reveal, 2500));
+  setTimeout(reveal, 8000);
   // Links to other sites open in the normal browser; Keystone Arcade (and its sign-in and
   // payment pages, which it navigates to itself) stay in the launcher.
   mainWin.webContents.setWindowOpenHandler(({ url }) => {
@@ -195,6 +201,9 @@ app.whenReady().then(() => {
   const fromSite = (e) => {
     if (!isSite(e.senderFrame?.url ?? "")) throw new Error("Not allowed.");
   };
+  ipcMain.on("kl:ready", (e) => {
+    if (mainWin && e.sender === mainWin.webContents && !mainWin.isVisible()) mainWin.show();
+  });
   ipcMain.handle("kl:status", async (e, id, fileUrl) => (fromSite(e), library.status(Number(id), fileUrl)));
   ipcMain.handle("kl:library", async (e) => (fromSite(e), library.list()));
   ipcMain.handle("kl:play", async (e, g) => (fromSite(e), play(checkGame(g))));

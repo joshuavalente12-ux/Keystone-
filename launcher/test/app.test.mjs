@@ -65,7 +65,7 @@ const page = `<!doctype html><title>Test site</title><body style="background:#11
 <p id="has"></p><script>document.getElementById("has").textContent = "launcher: " + typeof window.keystoneLauncher;</script>`;
 
 const server = createServer(async (req, res) => {
-  if (req.url === "/") return res.writeHead(200, { "content-type": "text/html" }).end(page);
+  if (req.url.split("?")[0] === "/") return res.writeHead(200, { "content-type": "text/html" }).end(page);
   if (req.url === "/cover.png") return res.writeHead(200, { "content-type": "image/png" }).end(cover);
   if (req.url === "/game.zip") {
     res.writeHead(200, { "content-length": zip.length, "content-type": "application/zip" });

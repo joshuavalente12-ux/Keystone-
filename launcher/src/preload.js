@@ -13,7 +13,9 @@ if (ALLOWED.includes(location.origin)) {
   const listeners = new Set();
   ipcRenderer.on("launcher-state", (_e, s) => listeners.forEach((cb) => cb(s)));
   contextBridge.exposeInMainWorld("keystoneLauncher", {
-    version: "1.2.0",
+    version: "1.3.0",
+    /** The page's first screen (the start-up intro) is up: show the window. */
+    ready: () => ipcRenderer.send("kl:ready"),
     platform: process.platform,
     /** { installed, upToDate, running, bytes } */
     status: (id, fileUrl) => ipcRenderer.invoke("kl:status", id, fileUrl),
